@@ -1,0 +1,16 @@
+grafana:
+  persistence:
+    enabled: true
+    size: 10Gi
+    storageClassName: local-path
+  initChownData:
+    enabled: false
+  securityContext:
+    runAsUser: 472
+    runAsGroup: 472
+    fsGroup: 472
+    fsGroupChangePolicy: "OnRootMismatch"
+  containerSecurityContext:
+    runAsUser: 472
+    runAsGroup: 472
+    allowPrivilegeEscalation: false

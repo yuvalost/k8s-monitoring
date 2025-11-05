@@ -1,0 +1,47 @@
+name: Deploy Monitoring (Helm)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'helm-values/**'
+      - '.github/workflows/deploy-monitoring.yml'
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p ~/.kube
+          printf "%s" "${KUBECONFIG_CONTENTS}" > ~/.kube/config
+        env:
+          KUBECONFIG_CONTENTS: ${{ secrets.KUBECONFIG_CONTENTS }}
+
+      - name: Helm repos
+        run: |
+          helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+          helm repo update
+
+      - name: Deploy/Upgrade kube-prometheus-stack
+        working-directory: ./helm-values
+        run: |
+          helm upgrade --install kps prometheus-community/kube-prometheus-stack \
+            -n monitoring --create-namespace \
+            -f kube-prom-stack.yaml
+
+      - name: Show status
+        run: |
+          kubectl -n monitoring get pods
+          kubectl -n monitoring get pvc
+          kubectl -n monitoring get ingress kps-grafana
